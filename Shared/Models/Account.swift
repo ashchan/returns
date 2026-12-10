@@ -52,9 +52,7 @@ extension Account {
     // First record month is the month before portfolio start date, to keep
     // the opening balance for the portfolio account.
     private var firstRecordMonth: Date {
-        guard let portfolio = portfolio else { return Date().startOfMonth }
-
-        return Calendar.utc.date(byAdding: .month, value: -1, to: portfolio.since.startOfMonth)!
+        portfolio?.openingMonth ?? Date().startOfMonth
     }
 
     func rebuildRecords() {
@@ -70,6 +68,7 @@ extension Account {
             if !existing.contains(where: { $0.timestamp == month.startOfMonth }) {
                 let record = Record(context: managedObjectContext!)
                 record.touch(date: month)
+                record.balance = nil
                 record.account = self
             }
 

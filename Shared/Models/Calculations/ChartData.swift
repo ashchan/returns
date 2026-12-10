@@ -10,11 +10,6 @@ import Foundation
 struct ChartData {
     let portfolio: Portfolio
 
-    // Close date based balance values.
-    var balanceData: [Double] {
-        portfolio.sortedBalanceData.map { $0.balance.doubleValue }
-    }
-
     // (Close date(timestamp), growth value)
     var growthData: [(Double, Double)] {
         PortfolioReturn(portfolio: portfolio).returns.map {
@@ -22,16 +17,15 @@ struct ChartData {
         }
     }
 
-    // Account based most recent month balance values on close date (account name, account balance).
-    var totalAssetsData: [(String, Double)] {
-        portfolio.sortedAccounts.map { account in
-            (account.name ?? "", account.currentBalance.balance.doubleValue)
+    var totalAssetsData: [(name: String, balance: Double?, isEstimated: Bool)] {
+        let month = Date().latestClosingMonth
+        return portfolio.sortedAccounts.map { account in
+            let latest = account.latestEnteredBalance(through: month)
+            return (
+                account.name ?? "",
+                latest?.balance.doubleValue,
+                latest.map { $0.closeDate.startOfMonth < month } ?? false
+            )
         }
-    }
-
-    var totalBalance: Double {
-        portfolio.sortedAccounts
-            .map { $0.currentBalance.balance.doubleValue }
-            .reduce(0, +)
     }
 }

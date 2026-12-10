@@ -211,6 +211,12 @@
 /* No comment provided by engineer. */
 "Total Assets: %@" = "总资产：%@";
 
+"%@ (estimated)" = "%@（估算）";
+"%@ (no balance entered)" = "%@（未填写余额）";
+"Estimated Total Assets: %@" = "估算总资产：%@";
+"Known Assets: %@" = "已知资产：%@";
+"Enter all closing balances for %@ to update returns." = "请填写 %@ 的所有期末余额，以更新收益率。";
+
 /* No comment provided by engineer. */
 "Ups/Downs Color:" = "涨跌颜色：";
 

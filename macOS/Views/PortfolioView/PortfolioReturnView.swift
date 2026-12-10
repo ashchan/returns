@@ -14,7 +14,18 @@ struct PortfolioReturnView: View {
     @AppStorage("upsDownsColor") var upsDownsColor = UpsDownsColor.greenUp
 
     var body: some View {
-        if let returnObject = portfolioReturn.returns.last {
+        VStack(alignment: .leading) {
+            returnSummary
+            if let month = portfolioReturn.firstIncompleteMonth {
+                Text("Enter all closing balances for \(Record.monthFormatter.string(from: month)) to update returns.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private var returnSummary: some View {
+        if portfolioReturn.returns.count > 1, let returnObject = portfolioReturn.returns.last {
             VStack(alignment: .leading) {
                 HStack {
                     Text(String(format: NSLocalizedString("Investor return as of %@", comment: ""), Self.dateFormatter.string(from: returnObject.closeDate)))
@@ -74,8 +85,6 @@ struct PortfolioReturnView: View {
                     }
                 }
             }
-        } else {
-            EmptyView()
         }
     }
 }

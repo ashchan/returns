@@ -129,12 +129,13 @@ extension AccountRecordList {
                     return
                 }
                 record.withdrawal = balance
-            } else if column == .balance {
-                if balance.isEqual(to: record.balance) {
-                    return
-                }
-                record.balance = balance
             }
+            save(record: record)
+        }
+
+        private func update(enteredBalance: NSDecimalNumber?, record: Record) {
+            guard record.enteredBalance != enteredBalance else { return }
+            record.enteredBalance = enteredBalance
             save(record: record)
         }
 
@@ -177,17 +178,28 @@ extension AccountRecordList {
                         .replacingOccurrences(of: " ", with: "")
                 }
 
-                let oldValue = outputFormatter.string(from: balance(for: columnId, of: record))!
-                input.inputField.stringValue = oldValue
+                let formattedValue = { [weak self] in
+                    let value = self?.balance(for: columnId, of: record)
+                    return value.flatMap { outputFormatter.string(from: $0) } ?? ""
+                }
+                input.inputField.stringValue = formattedValue()
                 input.onValidate = { newValue in
+                    if columnId == .balance && newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        return ""
+                    }
                     if let balance = inputFormatter.number(from: trim(newValue)) as? NSDecimalNumber {
                         return outputFormatter.string(from: balance)!
                     } else {
-                        return oldValue
+                        return formattedValue()
                     }
                 }
                 input.onSubmit = { [weak self] newValue in
-                    if let balance = inputFormatter.number(from: trim(newValue)) as? NSDecimalNumber {
+                    let balance = inputFormatter.number(from: trim(newValue)) as? NSDecimalNumber
+                    if columnId == .balance {
+                        if balance != nil || newValue.isEmpty {
+                            self?.update(enteredBalance: balance, record: record)
+                        }
+                    } else if let balance {
                         self?.update(balance: balance, record: record, column: columnId)
                     }
                 }
@@ -214,14 +226,14 @@ extension AccountRecordList {
             }
         }
 
-        private func balance(for columnId: RecordTableColumn, of record: Record) -> NSDecimalNumber {
+        private func balance(for columnId: RecordTableColumn, of record: Record) -> NSDecimalNumber? {
             var result: NSDecimalNumber?
             if columnId == .contribution {
                 result = record.contribution
             } else if columnId == .withdrawal {
                 result = record.withdrawal
             } else if columnId == .balance {
-                result = record.balance
+                return record.enteredBalance
             }
             return result ?? 0
         }

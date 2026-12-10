@@ -35,7 +35,8 @@ struct OverviewChart: NSViewRepresentable {
 extension OverviewChart {
     class ChartValueFormatter: ValueFormatter {
         func stringForValue(_ value: Double, entry: ChartDataEntry, dataSetIndex: Int, viewPortHandler: ViewPortHandler?) -> String {
-            Self.formatter.string(from: NSNumber(value: value)) ?? value.description
+            guard value.isFinite else { return "" }
+            return Self.formatter.string(from: NSNumber(value: value)) ?? value.description
         }
 
         static let formatter: NumberFormatter = {
@@ -55,19 +56,33 @@ extension OverviewChart {
 
     var chartData: PieChartData {
         let formatter = legendBalanceFormatter
-        let chartData = ChartData(portfolio: portfolio)
-        var entries: [PieChartDataEntry] = chartData.totalAssetsData.map { name, balance in
-            var label = name
-            if showBalance {
-                label = "\(name): \(formatter.string(from: NSNumber(value: balance)) ?? "")"
+        let assets = ChartData(portfolio: portfolio).totalAssetsData
+        var entries = assets.map { asset in
+            var label = asset.name
+            if let balance = asset.balance {
+                if showBalance {
+                    label += ": " + (formatter.string(from: NSNumber(value: balance)) ?? "")
+                }
+                if asset.isEstimated {
+                    label = String(format: NSLocalizedString("%@ (estimated)", comment: "Carried-forward balance"), label)
+                }
+            } else {
+                label = String(format: NSLocalizedString("%@ (no balance entered)", comment: "Missing account balance"), label)
             }
-            return PieChartDataEntry(value: balance, label: label)
+            return PieChartDataEntry(value: asset.balance ?? 0, label: label)
         }
-        if showBalance {
-            entries.append(PieChartDataEntry(
-                value: 0,
-                label: String(format: NSLocalizedString("Total Assets: %@", comment: ""), formatter.string(from: NSNumber(value: chartData.totalBalance)) ?? "")
-            ))
+        let balances = assets.compactMap(\.balance)
+        if showBalance && !balances.isEmpty {
+            let total = formatter.string(from: NSNumber(value: balances.reduce(0, +))) ?? ""
+            let title: String
+            if balances.count < assets.count {
+                title = NSLocalizedString("Known Assets: %@", comment: "Some accounts have no balance entered")
+            } else if assets.contains(where: \.isEstimated) {
+                title = NSLocalizedString("Estimated Total Assets: %@", comment: "Total includes carried-forward balances")
+            } else {
+                title = NSLocalizedString("Total Assets: %@", comment: "")
+            }
+            entries.append(PieChartDataEntry(value: 0, label: String(format: title, total)))
         }
         let dataSet = PieChartDataSet(entries: entries)
 
@@ -77,11 +92,6 @@ extension OverviewChart {
         let data = PieChartData(dataSets: [dataSet])
         data.setValueFormatter(ChartValueFormatter())
         return data
-    }
-
-    var total: String {
-        let totalBalance = NSNumber(value: ChartData(portfolio: portfolio).totalBalance)
-        return legendBalanceFormatter.string(from: totalBalance) ?? ""
     }
 
     var legendBalanceFormatter: NumberFormatter {

@@ -10,7 +10,7 @@ import CoreData
 
 public class Record: NSManagedObject, Codable {
     enum CodingKeys: CodingKey {
-        case timestamp, balance, contribution, withdrawal, notes
+        case timestamp, balance, balanceConfirmed, contribution, withdrawal, notes
     }
 
     public required convenience init(from decoder: Decoder) throws {
@@ -22,7 +22,8 @@ public class Record: NSManagedObject, Codable {
 
         let container = try decoder.container(keyedBy: CodingKeys.self)
         timestamp = try container.decode(Date.self, forKey: .timestamp)
-        balance = NSDecimalNumber(decimal: try container.decode(Decimal.self, forKey: .balance))
+        balance = try container.decodeIfPresent(Decimal.self, forKey: .balance).map(NSDecimalNumber.init(decimal:))
+        balanceConfirmed = try container.decodeIfPresent(Bool.self, forKey: .balanceConfirmed).map(NSNumber.init(value:))
         contribution = NSDecimalNumber(decimal: try container.decode(Decimal.self, forKey: .contribution))
         withdrawal = NSDecimalNumber(decimal: try container.decode(Decimal.self, forKey: .withdrawal))
         notes = try container.decode(String?.self, forKey: .notes)
@@ -31,7 +32,8 @@ public class Record: NSManagedObject, Codable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(timestamp, forKey: .timestamp)
-        try container.encode((balance ?? 0).decimalValue, forKey: .balance)
+        try container.encode(balance?.decimalValue, forKey: .balance)
+        try container.encodeIfPresent(balanceConfirmed?.boolValue, forKey: .balanceConfirmed)
         try container.encode((contribution ?? 0).decimalValue, forKey: .contribution)
         try container.encode((withdrawal ?? 0).decimalValue, forKey: .withdrawal)
         try container.encode(notes, forKey: .notes)
@@ -39,6 +41,18 @@ public class Record: NSManagedObject, Codable {
 }
 
 extension Record {
+    var enteredBalance: NSDecimalNumber? {
+        get {
+            guard let balance else { return nil }
+            // Older releases initialized blank rows to zero.
+            return !balance.decimalValue.isZero || balanceConfirmed?.boolValue == true ? balance : nil
+        }
+        set {
+            balance = newValue
+            balanceConfirmed = newValue?.decimalValue.isZero == true ? true : nil
+        }
+    }
+
     // Set timestamp to beginning of the month
     func touch(date: Date = Date()) {
         timestamp = date.startOfMonth
@@ -55,10 +69,6 @@ extension Record {
 
     var closeDateString: String {
         Self.closeDateFormatter.string(from: closeDate)
-    }
-
-    var isClosingToday: Bool {
-        Calendar.utc.isDate(Date(), inSameDayAs: closeDate)
     }
 
     static let monthFormatter: DateFormatter = {

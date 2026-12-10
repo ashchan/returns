@@ -38,4 +38,11 @@ extension Date {
         let components = DateComponents(month: 1, second: -1)
         return Calendar.utc.date(byAdding: components, to: startOfMonth)!
     }
+
+    var latestClosingMonth: Date {
+        if Calendar.utc.isDate(self, inSameDayAs: endOfMonth) {
+            return startOfMonth
+        }
+        return Calendar.utc.date(byAdding: .month, value: -1, to: startOfMonth)!
+    }
 }

@@ -62,7 +62,7 @@ struct AccountHelpPopover: View {
             Text("**Total withdrawals.** \nMoney removed from portfolio, excluding any internal cash flows such as fees.")
                 .frame(width: 400, alignment: .leading)
                 .padding(5)
-            Text("**Portfolio balance** at the close of the last day of the month.")
+            Text("**Portfolio balance** at the close of the last day of the month. Enter 0 for an account with no funds. Leave the balance blank if it’s unknown.")
                 .frame(width: 400, alignment: .leading)
                 .padding(5)
         }

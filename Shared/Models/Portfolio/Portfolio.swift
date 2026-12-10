@@ -60,6 +60,10 @@ extension Portfolio {
 
     var since: Date { startAt ?? Date() }
 
+    var openingMonth: Date {
+        Calendar.utc.date(byAdding: .month, value: -1, to: since.startOfMonth)!
+    }
+
     var sinceString: String {
         Self.monthFormatter.string(from: since)
     }

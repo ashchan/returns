@@ -64,6 +64,7 @@
 		1A15839F27377D7300F118F1 /* Cryptocurrency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cryptocurrency.swift; sourceTree = "<group>"; };
 		1A16F4F42737E816002F73C0 /* CurrencyFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyFormatter.swift; sourceTree = "<group>"; };
 		1A21927126A565F50032A15D /* Shared.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Shared.xcdatamodel; sourceTree = "<group>"; };
+		9F4BB90F2F00131400A5B6D7 /* ClosingBalances.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ClosingBalances.xcdatamodel; sourceTree = "<group>"; };
 		1A21927226A565F50032A15D /* ReturnsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReturnsApp.swift; sourceTree = "<group>"; };
 		1A21927326A565F50032A15D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		1A21927426A565F50032A15D /* Persistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence.swift; sourceTree = "<group>"; };
@@ -704,8 +705,9 @@
 			isa = XCVersionGroup;
 			children = (
 				1A21927126A565F50032A15D /* Shared.xcdatamodel */,
+				9F4BB90F2F00131400A5B6D7 /* ClosingBalances.xcdatamodel */,
 			);
-			currentVersion = 1A21927126A565F50032A15D /* Shared.xcdatamodel */;
+			currentVersion = 9F4BB90F2F00131400A5B6D7 /* ClosingBalances.xcdatamodel */;
 			path = Returns.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

@@ -59,10 +59,14 @@ extension Return {
 final class PortfolioReturn {
     let portfolio: Portfolio
     private(set) var returns = [Return]() // Month by month returns data
+    let firstIncompleteMonth: Date?
 
     init(portfolio: Portfolio) {
         self.portfolio = portfolio
-        calculate()
+        let history = portfolio.balanceHistory(through: Date().latestClosingMonth)
+        firstIncompleteMonth = history.firstIncompleteMonth
+        buildReturns(from: history.balances)
+        calculateCashFlows()
     }
 
     var internalReturn: Decimal {
@@ -74,16 +78,11 @@ final class PortfolioReturn {
         let months = returns.count - 1
         return pow(1 + Decimal(floatLiteral: irr), min(12, months)) - 1
     }
-
-    private func calculate() {
-        buildReturns()
-        calculateCashFlows()
-    }
 }
 
 private extension PortfolioReturn {
-    func buildReturns() {
-        var results = portfolio.sortedBalanceData.map { Return(balance: $0) }
+    func buildReturns(from balances: [Balance]) {
+        var results = balances.map { Return(balance: $0) }
         for index in 0 ..< results.count {
             var result = results[index]
 

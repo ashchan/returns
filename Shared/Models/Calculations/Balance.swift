@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import SwiftUI
 
 struct Balance {
     var closeDate: Date
@@ -25,70 +24,62 @@ extension Balance {
             balance: lhs.balance + rhs.balance
         )
     }
-
-    func closeDate(_ date: Date) -> Balance {
-        var copy = self
-        copy.closeDate = date
-        return copy
-    }
-}
-
-extension Balance {
-    static let zero = Balance(closeDate: Date(), contribution: 0, withdrawal: 0, balance: 0)
 }
 
 extension Record {
-    var balanceData: Balance {
-        Balance(
+    var balanceData: Balance? {
+        guard let enteredBalance else { return nil }
+        return Balance(
             closeDate: closeDate,
             contribution: contribution?.decimalValue ?? 0,
             withdrawal: withdrawal?.decimalValue ?? 0,
-            balance: balance?.decimalValue ?? 0
+            balance: enteredBalance.decimalValue
         )
     }
 }
 
 extension Account {
-    // Last month balance is excluded unless today is close day
     var balanceData: [Date: Balance] {
-        var allRecords = sortedRecords
-        if let last = allRecords.last, !last.isClosingToday {
-            allRecords = allRecords.dropLast()
-        }
-        return allRecords.reduce(into: [Date: Balance]()) { result, record in
-            result[record.closeDate] = record.balanceData
+        sortedRecords.reduce(into: [:]) { result, record in
+            if let balance = record.balanceData {
+                result[balance.closeDate.startOfMonth] = balance
+            }
         }
     }
 
-    // Balance on the most recent close date
-    var currentBalance: Balance {
-        let recordsCount = sortedRecords.count
-        if recordsCount <= 1 {
-            // Practically this should not happen
-            return sortedRecords.last?.balanceData ?? Balance.zero
-        } else if let record = sortedRecords.last, record.isClosingToday, record.balanceData.balance > 0 {
-            return sortedRecords.last!.balanceData
-        }
-        return sortedRecords[recordsCount - 2].balanceData
+    func latestEnteredBalance(through month: Date) -> Balance? {
+        sortedRecords.reversed().lazy
+            .filter { $0.closeDate.startOfMonth <= month }
+            .compactMap(\.balanceData)
+            .first
     }
 }
 
 extension Portfolio {
-    // Raw balance data, each as sum of accounts balances of the month.
-    private var balanceData: [Date: Balance] {
-        var result = [Date: Balance]()
-        for accountBalances in sortedAccounts.map({ $0.balanceData }) {
-            for balance in accountBalances {
-                let value = result[balance.key] ?? Balance.zero.closeDate(balance.key)
-                result[balance.key] = value + balance.value
+    func balanceHistory(through latestMonth: Date) -> (balances: [Balance], firstIncompleteMonth: Date?) {
+        let accounts = sortedAccounts
+        guard !accounts.isEmpty else { return ([], nil) }
+
+        var totals: [Date: (balance: Balance, accountCount: Int)] = [:]
+        for account in accounts {
+            for (month, balance) in account.balanceData {
+                if let total = totals[month] {
+                    totals[month] = (total.balance + balance, total.accountCount + 1)
+                } else {
+                    totals[month] = (balance, 1)
+                }
             }
         }
-        return result
-    }
 
-    var sortedBalanceData: [Balance] {
-        balanceData.values.sorted {
-            $0.closeDate < $1.closeDate
+        var balances: [Balance] = []
+        var month = openingMonth
+        while month <= latestMonth {
+            guard let total = totals[month], total.accountCount == accounts.count else {
+                return (balances, month)
+            }
+            balances.append(total.balance)
+            month = Calendar.utc.date(byAdding: .month, value: 1, to: month)!
         }
+        return (balances, nil)
     }
 }
