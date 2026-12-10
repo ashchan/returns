@@ -56,17 +56,15 @@ extension Account {
     }
 
     func rebuildRecords() {
-        if portfolio == nil {
-            return
-        }
+        guard let portfolio, let context = managedObjectContext else { return }
 
-        let existing = sortedRecords
+        let existingRecords = records as? Set<Record> ?? []
+        let existingMonths = Set(existingRecords.lazy.compactMap(\.timestamp))
         let end = Date().startOfMonth
-        var month = firstRecordMonth
+        var month = portfolio.openingMonth
         while month <= end {
-            // Check if record for this month aleady exists
-            if !existing.contains(where: { $0.timestamp == month.startOfMonth }) {
-                let record = Record(context: managedObjectContext!)
+            if !existingMonths.contains(month) {
+                let record = Record(context: context)
                 record.touch(date: month)
                 record.balance = nil
                 record.account = self
