@@ -21,7 +21,7 @@ To learn more about how it computes returns, see Bogleheads wiki page [Calculati
 
 [![download on the Mac App Store](badge-download-on-the-mac-app-store.svg)](https://apps.apple.com/app/id1593819081)
 
-Requires macOS 11 Big Sur or later.
+Requires macOS 13 Ventura or later.
 
 ## Usage
 
@@ -34,7 +34,7 @@ Requires macOS 11 Big Sur or later.
 ## System Requirements
 
 Portfolio Returns is developed and built with SwiftUI.
-To use this app, be sure your Mac is running macOS 11 Big Sur or later.
+To use this app, be sure your Mac is running macOS 13 Ventura or later.
 
 ## License
 
