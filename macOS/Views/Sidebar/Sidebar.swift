@@ -14,7 +14,13 @@ struct Sidebar: View {
     @FetchRequest(sortDescriptors: [NSSortDescriptor(keyPath: \Portfolio.createdAt, ascending: true)], animation: .default)
     private var portfolios: FetchedResults<Portfolio>
     @State private var showingNewPortfolioSheet = false
+    @State private var importFailure: ImportFailure?
     @StateObject private var deletingObject = DeletingObject()
+
+    private struct ImportFailure: Identifiable {
+        let id = UUID()
+        let message: String
+    }
 
     var body: some View {
         VStack {
@@ -26,6 +32,9 @@ struct Sidebar: View {
                 .padding(.leading, 10)
             }
             .listStyle(.sidebar)
+            .alert(item: $importFailure) { failure in
+                Alert(title: Text("Import Failed"), message: Text(verbatim: failure.message))
+            }
 
             Spacer()
 
@@ -154,20 +163,15 @@ private extension Sidebar {
     }
 
     func importPortfolios() {
-        guard let importUrl = showImportDialog(), let data = try? Data(contentsOf: importUrl) else {
-            return
-        }
-        let decoder = JSONDecoder()
-        decoder.userInfo[.managedObjectContext] = viewContext
-        do {
-            let imported = try decoder.decode([Portfolio].self, from: data)
-            for portfolio in imported {
-                portfolio.name = (portfolio.name ?? "") + " - imported"
+        guard let importUrl = showImportDialog() else { return }
+        Task {
+            do {
+                try await PersistenceController.importPortfolios(from: importUrl, into: viewContext)
+            } catch is DecodingError {
+                importFailure = ImportFailure(message: String(localized: "The selected file is not a valid Returns backup."))
+            } catch {
+                importFailure = ImportFailure(message: error.localizedDescription)
             }
-            try viewContext.save()
-        } catch {
-            print(error)
-            // TODO: show error to user
         }
     }
 

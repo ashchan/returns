@@ -49,5 +49,27 @@ struct PersistenceController {
                 fatalError("Unresolved error \(error), \(error.userInfo)")
             }
         })
+        container.viewContext.automaticallyMergesChangesFromParent = true
+    }
+
+    @MainActor
+    static func importPortfolios(from url: URL, into viewContext: NSManagedObjectContext) async throws {
+        guard let coordinator = viewContext.persistentStoreCoordinator else {
+            throw CocoaError(.persistentStoreOperation)
+        }
+
+        // Save directly to the store so a failed import cannot affect pending view edits.
+        let importContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+        importContext.persistentStoreCoordinator = coordinator
+        try await importContext.perform {
+            let data = try Data(contentsOf: url)
+            let decoder = JSONDecoder()
+            decoder.userInfo[.managedObjectContext] = importContext
+            let portfolios = try decoder.decode([Portfolio].self, from: data)
+            for portfolio in portfolios {
+                portfolio.name = (portfolio.name ?? "") + " - imported"
+            }
+            try importContext.save()
+        }
     }
 }

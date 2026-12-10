@@ -30,7 +30,7 @@ public class Account: NSManagedObject, Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(name, forKey: .name)
         try container.encode(createdAt, forKey: .createdAt)
-        try container.encode(records as! Set<Record>, forKey: .records)
+        try container.encode(records as? Set<Record> ?? [], forKey: .records)
     }
 }
 

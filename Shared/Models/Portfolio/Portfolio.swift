@@ -34,7 +34,7 @@ public class Portfolio: NSManagedObject, Codable {
 
         let container = try decoder.container(keyedBy: CodingKeys.self)
         name = try container.decode(String.self, forKey: .name)
-        currencyCode = try container.decode(String.self, forKey: .currencyCode)
+        currencyCode = try container.decodeIfPresent(String.self, forKey: .currencyCode)
         startAt = try container.decode(Date.self, forKey: .startAt)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         accounts = try container.decode(Set<Account>.self, forKey: .accounts) as NSSet
@@ -46,7 +46,7 @@ public class Portfolio: NSManagedObject, Codable {
         try container.encode(currencyCode, forKey: .currencyCode)
         try container.encode(startAt, forKey: .startAt)
         try container.encode(createdAt, forKey: .createdAt)
-        try container.encode(accounts as! Set<Account>, forKey: .accounts)
+        try container.encode(accounts as? Set<Account> ?? [], forKey: .accounts)
     }
 }
 

@@ -216,6 +216,8 @@
 "Estimated Total Assets: %@" = "估算总资产：%@";
 "Known Assets: %@" = "已知资产：%@";
 "Enter all closing balances for %@ to update returns." = "请填写 %@ 的所有期末余额，以更新收益率。";
+"Import Failed" = "导入失败";
+"The selected file is not a valid Returns backup." = "所选文件不是有效的 Returns 备份。";
 
 /* No comment provided by engineer. */
 "Ups/Downs Color:" = "涨跌颜色：";
