@@ -7,7 +7,6 @@
 
 import SwiftUI
 import AppKit
-import DGCharts
 
 struct CalculationsView: NSViewControllerRepresentable {
     typealias NSViewControllerType = TableViewController
@@ -36,7 +35,14 @@ struct CalculationsView: NSViewControllerRepresentable {
     }
 
     func updateNSViewController(_ nsViewController: TableViewController, context: Context) {
-        nsViewController.tableView.reloadData()
+        let coordinator = context.coordinator
+        coordinator.parent = self
+        nsViewController.observeChanges(in: portfolio.managedObjectContext) { [weak coordinator, weak nsViewController] in
+            if let nsViewController {
+                coordinator?.refresh(in: nsViewController)
+            }
+        }
+        coordinator.refresh(in: nsViewController)
     }
 }
 
@@ -110,18 +116,32 @@ extension CalculationsView {
     class Coordinator: NSObject, NSTableViewDelegate, NSTableViewDataSource {
         var parent: CalculationsView
         private var returns = [Return]()
+        private var lastFormattingUpdate: Date?
 
         init(_ parent: CalculationsView) {
             self.parent = parent
-            returns = PortfolioReturn(portfolio: parent.portfolio).returns
+        }
+
+        func refresh(in controller: TableViewController) {
+            let portfolio = parent.portfolio
+            let newReturns = portfolio.isDeleted || portfolio.managedObjectContext == nil
+                ? [] : PortfolioReturn(portfolio: portfolio).returns
+            let formattingUpdate = parent.portfolioSettings.updatedAt
+            guard returns != newReturns || lastFormattingUpdate != formattingUpdate else { return }
+
+            let previousMonths = returns.map(\.closeDate)
+            returns = newReturns
+            lastFormattingUpdate = formattingUpdate
+            controller.reloadData(from: previousMonths, to: returns.map(\.closeDate))
         }
 
         // MARK: - NSTableViewDelegate
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-            let entry = returns[row]
-            guard let identifier = TableColumn(rawValue: tableColumn?.identifier.rawValue ?? "") else {
+            guard returns.indices.contains(row),
+                  let identifier = TableColumn(rawValue: tableColumn?.identifier.rawValue ?? "") else {
                 return nil
             }
+            let entry = returns[row]
             var cell = tableView.makeView(withIdentifier: NSUserInterfaceItemIdentifier(rawValue: identifier.rawValue), owner: nil) as? LabelCellView
             if cell == nil {
                 cell = LabelCellView()

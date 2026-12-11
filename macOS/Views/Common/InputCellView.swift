@@ -11,8 +11,9 @@ class InputCellView: NSTableCellView {
     let inputField = TextField()
     var onSubmit: (String) -> Void = { _ in }
     var onValidate: (String) -> String = { v in return v }
-    var onEnterKey: () -> Void = {}
-    var onTabKey: () -> Void = {}
+    var onEnterKey: () -> Bool = { false }
+    var onTabKey: () -> Bool = { false }
+    var onEditingEnded: () -> Void = {}
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -38,6 +39,10 @@ class InputCellView: NSTableCellView {
 }
 
 extension InputCellView: NSTextFieldDelegate {
+    func controlTextDidEndEditing(_ notification: Notification) {
+        onEditingEnded()
+    }
+
     func control(_ control: NSControl, textShouldEndEditing fieldEditor: NSText) -> Bool {
         let newValue = onValidate(inputField.stringValue)
         if newValue != inputField.stringValue {
@@ -49,11 +54,11 @@ extension InputCellView: NSTextFieldDelegate {
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         if commandSelector == #selector(NSResponder.insertNewline(_:)) {
-            onEnterKey()
+            return onEnterKey()
         }
 
         if commandSelector == #selector(NSResponder.insertTab(_:)) {
-            onTabKey()
+            return onTabKey()
         }
 
         return false

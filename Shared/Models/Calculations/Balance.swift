@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct Balance {
+struct Balance: Equatable {
     var closeDate: Date
     var contribution: Decimal
     var withdrawal: Decimal

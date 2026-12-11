@@ -33,7 +33,14 @@ struct AccountRecordList: NSViewControllerRepresentable {
     }
 
     func updateNSViewController(_ nsViewController: TableViewController, context: Context) {
-        nsViewController.tableView.reloadData()
+        let coordinator = context.coordinator
+        coordinator.parent = self
+        nsViewController.observeChanges(in: account.managedObjectContext) { [weak coordinator, weak nsViewController] in
+            if let nsViewController {
+                coordinator?.refresh(in: nsViewController)
+            }
+        }
+        coordinator.refresh(in: nsViewController)
     }
 }
 
@@ -68,15 +75,33 @@ extension AccountRecordList {
     class Coordinator: NSObject, NSTableViewDelegate, NSTableViewDataSource {
         var parent: AccountRecordList
         private var records = [Record]()
+        private var refreshPending = false
+        private weak var controller: TableViewController?
 
         init(_ parent: AccountRecordList) {
             self.parent = parent
-            records = parent.account.sortedRecords
+        }
+
+        func refresh(in controller: TableViewController) {
+            self.controller = controller
+            let tableView = controller.tableView
+            if let editor = tableView.window?.firstResponder as? NSTextView, editor.isFieldEditor,
+               let field = editor.delegate as? NSTextField, tableView.row(for: field) >= 0 {
+                refreshPending = true
+                return
+            }
+
+            refreshPending = false
+            let previousRows = records.map(ObjectIdentifier.init)
+            let account = parent.account
+            records = account.isDeleted || account.managedObjectContext == nil ? [] : account.sortedRecords
+            controller.reloadData(from: previousRows, to: records.map(ObjectIdentifier.init))
         }
 
         // MARK: - NSTableViewDelegate
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-            guard let identifier = RecordTableColumn(rawValue: tableColumn?.identifier.rawValue ?? "") else {
+            guard records.indices.contains(row),
+                  let identifier = RecordTableColumn(rawValue: tableColumn?.identifier.rawValue ?? "") else {
                 return nil
             }
 
@@ -85,22 +110,16 @@ extension AccountRecordList {
             }
 
             let record = records[row]
+            guard !record.isDeleted, record.managedObjectContext != nil else { return nil }
             let cellIdentifier = NSUserInterfaceItemIdentifier(rawValue: identifier.rawValue)
             let cell = tableView.makeView(withIdentifier: cellIdentifier, owner: nil)
                 ?? createCell(record: record, columnId: identifier)
-            configCell(cell: cell, record: record, columnId: identifier, row: row, tableView: tableView)
+            configCell(cell: cell, record: record, columnId: identifier, tableView: tableView)
             return cell
         }
 
         func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
             26
-        }
-
-        func tableViewColumnDidResize(_ notification: Notification) {
-            guard let column = notification.userInfo?["NSTableColumn"] as? NSTableColumn else {
-                return
-            }
-            column.tableView?.reloadData()
         }
 
         // MARK: - NSTableViewDataSource
@@ -119,6 +138,7 @@ extension AccountRecordList {
         }
 
         private func update(balance: NSDecimalNumber, record: Record, column: RecordTableColumn) {
+            guard !record.isDeleted, record.managedObjectContext != nil else { return }
             if column == .contribution {
                 if balance.isEqual(to: record.contribution) {
                     return
@@ -134,12 +154,14 @@ extension AccountRecordList {
         }
 
         private func update(enteredBalance: NSDecimalNumber?, record: Record) {
+            guard !record.isDeleted, record.managedObjectContext != nil else { return }
             guard record.enteredBalance != enteredBalance else { return }
             record.enteredBalance = enteredBalance
             save(record: record)
         }
 
         private func update(notes: String, record: Record) {
+            guard !record.isDeleted, record.managedObjectContext != nil else { return }
             if record.notes == nil || record.notes!.isEmpty {
                 if notes.isEmpty {
                     return
@@ -164,7 +186,15 @@ extension AccountRecordList {
             return cell
         }
 
-        private func configCell(cell: NSView?, record: Record, columnId: RecordTableColumn, row: Int, tableView: NSTableView) {
+        private func configCell(cell: NSView?, record: Record, columnId: RecordTableColumn, tableView: NSTableView) {
+            if let input = cell as? InputCellView {
+                input.onEditingEnded = { [weak self] in
+                    DispatchQueue.main.async {
+                        guard let self, self.refreshPending, let controller = self.controller else { return }
+                        self.refresh(in: controller)
+                    }
+                }
+            }
             if [.contribution, .withdrawal, .balance].contains(columnId) {
                 let input = cell as! InputCellView
                 input.inputField.alignment = .right
@@ -203,10 +233,9 @@ extension AccountRecordList {
                         self?.update(balance: balance, record: record, column: columnId)
                     }
                 }
-                input.onEnterKey = { [weak self] in
-                    if columnId == .balance {
-                        self?.focusNextCell(for: .balance, row: row, tableView: tableView)
-                    }
+                input.onEnterKey = { [weak self, weak tableView] in
+                    guard columnId == .balance, let tableView else { return false }
+                    return self?.focusNextCell(for: .balance, after: record, tableView: tableView) ?? false
                 }
             } else if columnId == .month {
                 let view = cell as! ReadonlyCellView
@@ -220,8 +249,9 @@ extension AccountRecordList {
                 input.onSubmit = { [weak self] newValue in
                     self?.update(notes: newValue, record: record)
                 }
-                input.onTabKey = { [weak self] in
-                    self?.focusNextCell(for: .contribution, row: row, tableView: tableView)
+                input.onTabKey = { [weak self, weak tableView] in
+                    guard let tableView else { return false }
+                    return self?.focusNextCell(for: .contribution, after: record, tableView: tableView) ?? false
                 }
             }
         }
@@ -238,17 +268,25 @@ extension AccountRecordList {
             return result ?? 0
         }
 
-        private func focusNextCell(for column: RecordTableColumn, row: Int, tableView: NSTableView) {
-            if row >= records.count - 1 {
-                return
-            }
+        private func focusNextCell(for column: RecordTableColumn, after record: Record, tableView: NSTableView) -> Bool {
+            guard let row = records.firstIndex(of: record), row + 1 < records.count else { return false }
 
-            let columnIndex = tableView.column(withIdentifier: NSUserInterfaceItemIdentifier(column.rawValue))
-            if let cell = tableView.view(atColumn: columnIndex, row: row + 1, makeIfNecessary: false) as? InputCellView {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
-                    _ = cell.inputField.becomeFirstResponder()
+            DispatchQueue.main.async { [weak self, weak tableView] in
+                guard let self, let controller = self.controller, let tableView, let window = tableView.window,
+                      window.makeFirstResponder(tableView) else { return }
+                self.refresh(in: controller)
+                guard let row = self.records.firstIndex(of: record),
+                      row + 1 < self.records.count else { return }
+
+                let columnIndex = tableView.column(withIdentifier: NSUserInterfaceItemIdentifier(column.rawValue))
+                guard columnIndex >= 0 else { return }
+                tableView.scrollRowToVisible(row + 1)
+                tableView.scrollColumnToVisible(columnIndex)
+                if let cell = tableView.view(atColumn: columnIndex, row: row + 1, makeIfNecessary: true) as? InputCellView {
+                    window.makeFirstResponder(cell.inputField)
                 }
             }
+            return true
         }
     }
 }

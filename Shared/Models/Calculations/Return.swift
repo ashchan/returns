@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct Return {
+struct Return: Equatable {
     var balance: Balance
 
     var closeDate: Date { balance.closeDate }
