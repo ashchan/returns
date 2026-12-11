@@ -69,14 +69,12 @@ final class PortfolioReturn {
         calculateCashFlows()
     }
 
-    var internalReturn: Decimal {
-        let cashFlows = returns.map { Int($0.cashFlow.doubleValue) }
-        if cashFlows.allSatisfy({ $0 == 0 }) {
-            return 0
-        }
-        let irr = Irr.compute(cashFlows: cashFlows)
-        let months = returns.count - 1
-        return pow(1 + Decimal(floatLiteral: irr), min(12, months)) - 1
+    var internalReturn: Double? {
+        let months = min(12, returns.count - 1)
+        guard months > 0,
+              let growth = Irr.monthlyLogGrowth(cashFlows: returns.map({ $0.cashFlow.doubleValue })) else { return nil }
+        let rate = expm1(growth * Double(months))
+        return rate.isFinite ? rate : nil
     }
 }
 

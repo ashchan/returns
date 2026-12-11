@@ -210,6 +210,7 @@
 
 /* No comment provided by engineer. */
 "Total Assets: %@" = "总资产：%@";
+"Unavailable" = "无法计算";
 
 "%@ (estimated)" = "%@（估算）";
 "%@ (no balance entered)" = "%@（未填写余额）";

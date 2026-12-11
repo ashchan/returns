@@ -41,10 +41,9 @@ struct PortfolioReturnView: View {
                     }
                 }
 
-                returnView(
+                investorReturnView(
                     label: String(format: NSLocalizedString("Since %@", comment: ""), Self.dateFormatter.string(from: portfolioReturn.returns.first!.closeDate)),
-                    value: portfolioReturn.internalReturn,
-                    showColor: true
+                    value: portfolioReturn.internalReturn
                 )
 
                 HStack {
@@ -90,34 +89,36 @@ struct PortfolioReturnView: View {
 }
 
 private extension PortfolioReturnView {
-    func returnView(label: String, value: Decimal?, showColor: Bool) -> some View {
-        Group {
-            if showColor {
-                returnView(label: label, value: value)
-                    .foregroundColor(returnColor(value ?? 0))
-            } else {
-                returnView(label: label, value: value)
-            }
+    @ViewBuilder func investorReturnView(label: String, value: Double?) -> some View {
+        if let value, let formatted = Self.valueFormatter.string(from: NSNumber(value: value)) {
+            returnBox(label: label, text: Text(verbatim: formatted))
+                .foregroundColor(returnColor(value))
+        } else {
+            returnBox(label: label, text: Text("Unavailable"))
+                .foregroundStyle(.secondary)
         }
     }
 
     func returnView(label: String, value: Decimal?) -> some View {
         Group {
             if let value = value {
-                GroupBox {
-                    Text(Self.valueFormatter.string(from: value as NSNumber) ?? "0.0%")
-                        .font(.headline)
-                } label: {
-                    Text(label)
-                }
-                .groupBoxStyle(ReturnGroupBoxStyle())
+                returnBox(label: label, text: Text(Self.valueFormatter.string(from: value as NSNumber) ?? "0.0%"))
             } else {
                 EmptyView()
             }
         }
     }
 
-    func returnColor(_ value: Decimal) -> Color {
+    func returnBox(label: String, text: Text) -> some View {
+        GroupBox {
+            text.font(.headline)
+        } label: {
+            Text(label)
+        }
+        .groupBoxStyle(ReturnGroupBoxStyle())
+    }
+
+    func returnColor(_ value: Double) -> Color {
         if upsDownsColor == .greenUp {
             return value >= 0 ? Color("PriceGreen") : Color("PriceRed")
         } else {
