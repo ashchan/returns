@@ -179,6 +179,7 @@ private extension Sidebar {
         if let exportUrl = showExportDialog() {
             do {
                 let jsonEncoder = JSONEncoder()
+                jsonEncoder.userInfo[.cryptocurrencies] = CryptocurrencyStore.shared.currencies
                 if let encoded = try? jsonEncoder.encode(portfolios.map { $0 }) {
                     try encoded.write(to: exportUrl)
                 }

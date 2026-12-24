@@ -10,11 +10,7 @@ import Foundation
 final class CurrencySymbol {
     // code: symbols
     private static let cached: [String: [String]] = {
-        var cache: [String: [String]] = [
-            BTC.code: [BTC.symbol],
-            ETH.code: [ETH.symbol],
-            LTC.code: [LTC.symbol]
-        ]
+        var cache: [String: [String]] = [:]
         let currencyCodes = Set(NSLocale.commonISOCurrencyCodes)
 
         for locale in Locale.availableIdentifiers.map(Locale.init(identifier:)) {

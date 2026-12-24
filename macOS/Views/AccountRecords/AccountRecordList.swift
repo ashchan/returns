@@ -199,39 +199,24 @@ extension AccountRecordList {
                 let input = cell as! InputCellView
                 input.inputField.alignment = .right
 
-                let inputFormatter = parent.portfolioSettings.currencyFormatter.inputFormatter
-                let outputFormatter = parent.portfolioSettings.currencyFormatter.outputFormatter
-                let trim = { (text: String) in
-                    return text
-                        .replacingOccurrences(of: outputFormatter.currencySymbol, with: "")
-                        .replacingOccurrences(of: outputFormatter.currencyGroupingSeparator, with: "")
-                        .replacingOccurrences(of: " ", with: "")
-                }
-
-                let formattedValue = { [weak self] in
-                    let value = self?.balance(for: columnId, of: record)
-                    return value.flatMap { outputFormatter.string(from: $0) } ?? ""
-                }
-                input.inputField.stringValue = formattedValue()
-                input.onValidate = { newValue in
+                let formatter = parent.portfolioSettings.currencyFormatter
+                let displayed = balance(for: columnId, of: record).flatMap(formatter.string) ?? ""
+                input.inputField.stringValue = displayed
+                input.onSubmit = { [weak self] newValue in
+                    // Leaving a rounded display value untouched must not change the stored amount.
+                    guard newValue != displayed else { return displayed }
                     if columnId == .balance && newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        self?.update(enteredBalance: nil, record: record)
                         return ""
                     }
-                    if let balance = inputFormatter.number(from: trim(newValue)) as? NSDecimalNumber {
-                        return outputFormatter.string(from: balance)!
-                    } else {
-                        return formattedValue()
-                    }
-                }
-                input.onSubmit = { [weak self] newValue in
-                    let balance = inputFormatter.number(from: trim(newValue)) as? NSDecimalNumber
+                    guard let balance = formatter.amount(from: newValue),
+                          let formatted = formatter.string(from: balance) else { return displayed }
                     if columnId == .balance {
-                        if balance != nil || newValue.isEmpty {
-                            self?.update(enteredBalance: balance, record: record)
-                        }
-                    } else if let balance {
+                        self?.update(enteredBalance: balance, record: record)
+                    } else {
                         self?.update(balance: balance, record: record, column: columnId)
                     }
+                    return formatted
                 }
                 input.onEnterKey = { [weak self, weak tableView] in
                     guard columnId == .balance, let tableView else { return false }
@@ -248,6 +233,7 @@ extension AccountRecordList {
                 input.inputField.stringValue = record.notes ?? ""
                 input.onSubmit = { [weak self] newValue in
                     self?.update(notes: newValue, record: record)
+                    return newValue
                 }
                 input.onTabKey = { [weak self, weak tableView] in
                     guard let tableView else { return false }

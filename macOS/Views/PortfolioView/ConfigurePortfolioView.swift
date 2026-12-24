@@ -9,6 +9,8 @@ import SwiftUI
 
 struct ConfigurePortfolioView: View {
     @Environment(\.presentationMode) var presentationMode
+    @ObservedObject private var store = CryptocurrencyStore.shared
+    @State private var draft: CryptocurrencyDraft?
     @State var config: PortfolioConfig
 
     var onSave: ((PortfolioConfig) -> Void)?
@@ -54,7 +56,7 @@ struct ConfigurePortfolioView: View {
                         currencyItem(for: currency)
                     }
                     Divider()
-                    ForEach(Currency.cryptocurrencies, id: \.self) { currency in
+                    ForEach(store.currencies) { currency in
                         currencyItem(for: currency)
                     }
                     Divider()
@@ -63,6 +65,23 @@ struct ConfigurePortfolioView: View {
                     }
                 }
                 .labelsHidden()
+
+                Menu {
+                    Button("Add Cryptocurrency…") {
+                        draft = CryptocurrencyDraft()
+                    }
+                    if let selected = store.currencies.first(where: { $0.code == config.currencyCode }) {
+                        Button("Edit Cryptocurrency…") {
+                            draft = CryptocurrencyDraft(currency: selected)
+                        }
+                    }
+                } label: {
+                    Label("Cryptocurrencies", systemImage: "ellipsis.circle")
+                        .labelStyle(.iconOnly)
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Cryptocurrencies")
             }
 
             HStack {
@@ -98,7 +117,12 @@ struct ConfigurePortfolioView: View {
             }
         }
         .padding(20)
-        .frame(width: 400, height: 200)
+        .frame(width: 440, height: 200)
+        .sheet(item: $draft) { draft in
+            CryptocurrencyEditor(draft: draft) { currency in
+                config.currencyCode = currency.code
+            }
+        }
     }
 }
 
@@ -108,12 +132,8 @@ private extension ConfigurePortfolioView {
     }
 
     func currencyItem(for currency: Currency) -> some View {
-        Text("\(currency.code) - \(currency.name) (\(symbol(for: currency.code)))")
+        Text("\(currency.code) - \(currency.name) (\(currency.symbol))")
             .tag(currency.code)
-    }
-
-    func symbol(for code: String) -> String {
-        CurrencySymbol.symbol(for: code)
     }
 
     func validateYear() {

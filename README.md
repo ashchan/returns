@@ -31,6 +31,12 @@ Requires macOS 13 Ventura or later.
 1. Sleep well. Do not watch your portfolio. Let it perform.
 
 
+### Cryptocurrencies
+
+Open **Settings → Cryptocurrencies** to add a currency or edit its name, symbol, and display precision (0–30 decimal places). You can also use the **…** menu next to Currency when configuring a portfolio.
+
+Each code is unique and stays fixed after saving. Changes apply to every portfolio using that code. Changing the display precision leaves stored amounts intact. JSON exports include the cryptocurrency definitions used by the exported portfolios.
+
 ## System Requirements
 
 Portfolio Returns is developed and built with SwiftUI.

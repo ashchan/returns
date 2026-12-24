@@ -12,6 +12,16 @@ struct SettingsView: View {
     @AppStorage("upsDownsColor") var upsDownsColor = UpsDownsColor.greenUp
 
     var body: some View {
+        TabView {
+            generalSettings
+                .tabItem { Label("General", systemImage: "gearshape") }
+            CryptocurrencySettings()
+                .tabItem { Label("Cryptocurrencies", systemImage: "bitcoinsign.circle") }
+        }
+        .frame(width: 460)
+    }
+
+    private var generalSettings: some View {
         Form {
             Toggle("Show balance on Overview page", isOn: $showBalanceOnPortfolioOverview)
 

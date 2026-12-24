@@ -226,3 +226,23 @@
 /* Calculations table column */
 "YTD" = "今年";
 
+
+/* Cryptocurrency settings */
+"General" = "通用";
+"Cryptocurrencies" = "加密货币";
+"Add Cryptocurrency…" = "添加加密货币…";
+"Edit Cryptocurrency…" = "编辑加密货币…";
+"Add Cryptocurrency" = "添加加密货币";
+"Edit Cryptocurrency" = "编辑加密货币";
+"Edit…" = "编辑…";
+"Code:" = "代码：";
+"Symbol:" = "符号：";
+"Decimal places:" = "小数位数：";
+"Changes apply to all portfolios using this code. The code cannot be changed after saving." = "更改将应用于使用该代码的所有投资组合。保存后无法更改代码。";
+"Use 1–16 letters (A–Z) or digits for the code." = "代码应为 1 至 16 个字母（A–Z）或数字。";
+"This code is reserved for a standard currency." = "该代码已由标准货币使用。";
+"Enter a currency name." = "请输入货币名称。";
+"Use a symbol or ticker without spaces." = "请输入不含空格的符号或代码。";
+"Choose between 0 and 30 decimal places." = "请选择 0 至 30 位小数。";
+"A saved currency’s code cannot be changed." = "已保存的货币代码无法更改。";
+"This code is already in use." = "该代码已被使用。";

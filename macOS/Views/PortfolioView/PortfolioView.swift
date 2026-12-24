@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct PortfolioView: View {
+    @EnvironmentObject var portfolioSettings: PortfolioSettings
     @ObservedObject var portfolio: Portfolio
     @Binding var showingConfigureSheet: Bool
 
@@ -53,8 +54,7 @@ struct PortfolioView: View {
     }
 
     private var growthChartTitle: String {
-        let formatter = CurrencyFormatter()
-        formatter.currency = portfolio.currency
+        let formatter = portfolioSettings.currencyFormatter
         return String(format: NSLocalizedString("Growth of %@", comment: ""), formatter.outputNoFractionFormatter.string(from: 10_000)!)
     }
 }
@@ -62,6 +62,7 @@ struct PortfolioView: View {
 struct PortfolioView_Previews: PreviewProvider {
     static var previews: some View {
         PortfolioView(portfolio: testPortfolio, showingConfigureSheet: .constant(false))
+            .environmentObject(PortfolioSettings())
     }
 
     static var testPortfolio: Portfolio {

@@ -8,51 +8,30 @@
 import Foundation
 import Money
 
-struct Currency : @unchecked Sendable {
-    let type: CurrencyType.Type
+struct Currency: Identifiable, Hashable, Codable, Sendable {
+    let code: String
+    let name: String
+    let symbol: String
+    let minorUnit: Int
 
-    var code: String { type.code }
-    var name: String {
-        Locale.current.localizedString(forCurrencyCode: type.code) ?? type.name
-    }
-    var symbol: String {
-        CurrencySymbol.symbol(for: code)
-    }
-    var minorUnit: Int { type.minorUnit }
-}
-
-extension Currency: Identifiable {
     var id: String { code }
-}
-
-extension Currency: Hashable {
-    static func == (lhs: Currency, rhs: Currency) -> Bool {
-        lhs.id == rhs.id
-    }
-
-    func hash(into hasher: inout Hasher) {
-        id.hash(into: &hasher)
-    }
+    var isCryptocurrency: Bool { iso4217Currency(for: code) == nil }
 }
 
 extension Currency {
-    static func from(code: String) -> Currency? {
-        if let crypto = cryptocurrencies.first(where: { c in
-            c.code == code
-        }) {
-            return crypto
-        }
+    private init(type: CurrencyType.Type) {
+        code = type.code
+        name = Locale.current.localizedString(forCurrencyCode: type.code) ?? type.name
+        symbol = CurrencySymbol.symbol(for: type.code)
+        minorUnit = type.minorUnit
+    }
 
+    static func from(code: String, cryptocurrencies: [Currency]) -> Currency? {
         if let type = iso4217Currency(for: code) {
             return Currency(type: type)
         }
-
-        return nil
+        return cryptocurrencies.first { $0.code == code }
     }
-
-    static let allCurrencies: [Currency] = {
-        popularCurrencies + cryptocurrencies + otherCurrencies
-    }()
 
     static let popularCurrencies: [Currency] = {
         let popular = [
@@ -65,15 +44,6 @@ extension Currency {
             Currency(type: CNY.self),
         ]
         return popular
-    }()
-
-    static let cryptocurrencies: [Currency] = {
-        let crypto = [
-            Currency(type: BTC.self),
-            Currency(type: ETH.self),
-            Currency(type: LTC.self)
-        ]
-        return crypto
     }()
 
     static let otherCurrencies: [Currency] = {
@@ -234,7 +204,7 @@ extension Currency {
             Currency(type: ZWL.self)
         ]
         return others.filter { currency in
-            !CurrencySymbol.symbol(for: currency.code).isEmpty
+            !currency.symbol.isEmpty
         }
     }()
 }
