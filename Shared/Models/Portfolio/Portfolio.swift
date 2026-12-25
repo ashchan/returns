@@ -13,6 +13,7 @@ extension NSNotification.Name {
 }
 
 extension CodingUserInfoKey {
+    static let cryptocurrencies = CodingUserInfoKey(rawValue: "cryptocurrencies")!
     static let managedObjectContext = CodingUserInfoKey(rawValue: "managedObjectContext")!
 }
 
@@ -21,8 +22,10 @@ enum DecoderConfigurationError: Error {
 }
 
 public class Portfolio: NSManagedObject, Codable {
+    private(set) var importedCryptocurrency: Currency?
+
     enum CodingKeys: CodingKey {
-        case name, currencyCode, startAt, createdAt, accounts
+        case name, currencyCode, cryptocurrency, startAt, createdAt, accounts
     }
 
     public required convenience init(from decoder: Decoder) throws {
@@ -35,6 +38,13 @@ public class Portfolio: NSManagedObject, Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         name = try container.decode(String.self, forKey: .name)
         currencyCode = try container.decodeIfPresent(String.self, forKey: .currencyCode)
+        if let currency = try container.decodeIfPresent(Currency.self, forKey: .cryptocurrency) {
+            guard currency.code == currencyCode, currency.validationError == nil else {
+                throw DecodingError.dataCorruptedError(forKey: .cryptocurrency, in: container,
+                                                       debugDescription: "Invalid cryptocurrency definition")
+            }
+            importedCryptocurrency = currency
+        }
         startAt = try container.decode(Date.self, forKey: .startAt)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         accounts = try container.decode(Set<Account>.self, forKey: .accounts) as NSSet
@@ -44,6 +54,10 @@ public class Portfolio: NSManagedObject, Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(name, forKey: .name)
         try container.encode(currencyCode, forKey: .currencyCode)
+        if let currencies = encoder.userInfo[.cryptocurrencies] as? [Currency],
+           let currency = currencies.first(where: { $0.code == currencyCode }) {
+            try container.encode(currency, forKey: .cryptocurrency)
+        }
         try container.encode(startAt, forKey: .startAt)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(accounts as? Set<Account> ?? [], forKey: .accounts)
@@ -66,10 +80,6 @@ extension Portfolio {
 
     var sinceString: String {
         Self.monthFormatter.string(from: since)
-    }
-
-    var currency: Currency? {
-        Currency.from(code: currencyCode ?? "")
     }
 
     func dataUpdated() {

@@ -31,7 +31,7 @@ struct GrowthChart: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: LineChartView, context: Context) {
-        nsView.leftAxis.valueFormatter = ChartValueFormatter(portfolio: portfolio)
+        nsView.leftAxis.valueFormatter = ChartValueFormatter(formatter: portfolioSettings.currencyFormatter.outputNoFractionFormatter)
         nsView.data = chartData
         if let max = nsView.data?.yMax {
             nsView.leftAxis.axisMaximum = max + 2_000
@@ -56,14 +56,14 @@ extension GrowthChart {
     }
 
     class ChartValueFormatter: AxisValueFormatter {
-        private var currencyFormatter = CurrencyFormatter()
+        private let formatter: NumberFormatter
 
-        init(portfolio: Portfolio) {
-            currencyFormatter.currency = portfolio.currency
+        init(formatter: NumberFormatter) {
+            self.formatter = formatter
         }
 
         func stringForValue(_ value: Double, axis: AxisBase?) -> String {
-            currencyFormatter.outputNoFractionFormatter.string(from: NSNumber(floatLiteral: value)) ?? value.description
+            formatter.string(from: NSNumber(floatLiteral: value)) ?? value.description
         }
     }
 }
@@ -94,6 +94,7 @@ extension GrowthChart {
 struct GrowthChart_Previews: PreviewProvider {
     static var previews: some View {
         GrowthChart(portfolio: testPortfolio)
+            .environmentObject(PortfolioSettings())
     }
 
     static var testPortfolio: Portfolio {

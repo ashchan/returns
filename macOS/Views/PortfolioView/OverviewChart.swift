@@ -10,6 +10,7 @@ import DGCharts
 
 struct OverviewChart: NSViewRepresentable {
     @AppStorage("showBalanceOnPortfolioOverview") var showBalance = true
+    @EnvironmentObject var portfolioSettings: PortfolioSettings
     @State var portfolio: Portfolio
 
     typealias NSViewType = PieChartView
@@ -55,7 +56,7 @@ extension OverviewChart {
     }
 
     var chartData: PieChartData {
-        let formatter = legendBalanceFormatter
+        let formatter = portfolioSettings.currencyFormatter.outputNoFractionFormatter
         let assets = ChartData(portfolio: portfolio).totalAssetsData
         var entries = assets.map { asset in
             var label = asset.name
@@ -93,17 +94,12 @@ extension OverviewChart {
         data.setValueFormatter(ChartValueFormatter())
         return data
     }
-
-    var legendBalanceFormatter: NumberFormatter {
-        let formatter = CurrencyFormatter()
-        formatter.currency = portfolio.currency
-        return formatter.outputNoFractionFormatter
-    }
 }
 
 struct OverviewChart_Previews: PreviewProvider {
     static var previews: some View {
-        GrowthChart(portfolio: testPortfolio)
+        OverviewChart(portfolio: testPortfolio)
+            .environmentObject(PortfolioSettings())
     }
 
     static var testPortfolio: Portfolio {

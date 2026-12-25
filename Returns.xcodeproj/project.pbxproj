@@ -27,6 +27,7 @@
 		1A6AD1BD273683FB004FA67B /* Money in Frameworks */ = {isa = PBXBuildFile; productRef = 1A6AD1BC273683FB004FA67B /* Money */; };
 		1A6AD1C32736847F004FA67B /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6AD1C12736847F004FA67B /* Currency.swift */; };
 		1A6AD1C627368A81004FA67B /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6AD1C527368A81004FA67B /* SettingsView.swift */; };
+		DD09AF1627368A81004FA67B /* CryptocurrencySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD09AF1527368A81004FA67B /* CryptocurrencySettings.swift */; };
 		1A718C032731145F00B26288 /* PortfolioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A718C022731145F00B26288 /* PortfolioView.swift */; };
 		1A718C06273127B500B26288 /* Portfolio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A718C05273127B500B26288 /* Portfolio.swift */; };
 		1A7DE6932739208C00250471 /* GrowthChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7DE6922739208C00250471 /* GrowthChart.swift */; };
@@ -79,6 +80,7 @@
 		1A60D536274F2EB6007C12DD /* NavigationItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationItem.swift; sourceTree = "<group>"; };
 		1A6AD1C12736847F004FA67B /* Currency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Currency.swift; sourceTree = "<group>"; };
 		1A6AD1C527368A81004FA67B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		DD09AF1527368A81004FA67B /* CryptocurrencySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CryptocurrencySettings.swift; sourceTree = "<group>"; };
 		1A718C022731145F00B26288 /* PortfolioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortfolioView.swift; sourceTree = "<group>"; };
 		1A718C05273127B500B26288 /* Portfolio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Portfolio.swift; sourceTree = "<group>"; };
 		1A7DE6922739208C00250471 /* GrowthChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthChart.swift; sourceTree = "<group>"; };
@@ -244,6 +246,7 @@
 			isa = PBXGroup;
 			children = (
 				1A6AD1C527368A81004FA67B /* SettingsView.swift */,
+				DD09AF1527368A81004FA67B /* CryptocurrencySettings.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -426,6 +429,7 @@
 				1AB19622273B8A550010B8E2 /* OverviewChart.swift in Sources */,
 				1A60D537274F2EB6007C12DD /* NavigationItem.swift in Sources */,
 				1A6AD1C627368A81004FA67B /* SettingsView.swift in Sources */,
+				DD09AF1627368A81004FA67B /* CryptocurrencySettings.swift in Sources */,
 				1A718C06273127B500B26288 /* Portfolio.swift in Sources */,
 				1AC27BFF274BADA100650D0C /* LabelCellView.swift in Sources */,
 				1AC27C05274BBCAA00650D0C /* InputCellView.swift in Sources */,

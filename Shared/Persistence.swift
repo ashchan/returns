@@ -53,7 +53,8 @@ struct PersistenceController {
     }
 
     @MainActor
-    static func importPortfolios(from url: URL, into viewContext: NSManagedObjectContext) async throws {
+    static func importPortfolios(from url: URL, into viewContext: NSManagedObjectContext,
+                                 store: CryptocurrencyStore = .shared) async throws {
         guard let coordinator = viewContext.persistentStoreCoordinator else {
             throw CocoaError(.persistentStoreOperation)
         }
@@ -61,7 +62,7 @@ struct PersistenceController {
         // Save directly to the store so a failed import cannot affect pending view edits.
         let importContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
         importContext.persistentStoreCoordinator = coordinator
-        try await importContext.perform {
+        let currencies = try await importContext.perform {
             let data = try Data(contentsOf: url)
             let decoder = JSONDecoder()
             decoder.userInfo[.managedObjectContext] = importContext
@@ -70,6 +71,10 @@ struct PersistenceController {
                 portfolio.name = (portfolio.name ?? "") + " - imported"
             }
             try importContext.save()
+            return portfolios.compactMap(\.importedCryptocurrency)
         }
+
+        // Only restore definitions after the entire backup has been saved.
+        store.restore(currencies)
     }
 }

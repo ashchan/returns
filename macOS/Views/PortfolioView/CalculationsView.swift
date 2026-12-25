@@ -175,7 +175,7 @@ extension CalculationsView {
 
         // MARK: - Cell contents
         private func text(for entry: Return, row: Int, column: TableColumn) -> String {
-            let currencyFormatter = parent.portfolioSettings.currencyFormatter.outputFormatter
+            let currencyFormatter = parent.portfolioSettings.currencyFormatter
 
             if row == 0 {
                 if ![.month, .close, .growth].contains(column) {

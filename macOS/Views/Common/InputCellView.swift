@@ -9,8 +9,7 @@ import AppKit
 
 class InputCellView: NSTableCellView {
     let inputField = TextField()
-    var onSubmit: (String) -> Void = { _ in }
-    var onValidate: (String) -> String = { v in return v }
+    var onSubmit: (String) -> String = { $0 }
     var onEnterKey: () -> Bool = { false }
     var onTabKey: () -> Bool = { false }
     var onEditingEnded: () -> Void = {}
@@ -44,11 +43,10 @@ extension InputCellView: NSTextFieldDelegate {
     }
 
     func control(_ control: NSControl, textShouldEndEditing fieldEditor: NSText) -> Bool {
-        let newValue = onValidate(inputField.stringValue)
+        let newValue = onSubmit(inputField.stringValue)
         if newValue != inputField.stringValue {
             inputField.stringValue = newValue
         }
-        onSubmit(newValue)
         return true
     }
 
